@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owed</title>
+<meta name="claude:search" content="Owed is a consumer app demo that tracks vouchers, refunds, compensation and free trials that companies owe you. You paste an email or upload a screenshot, AI reads the claim, the app works out when it is overdue, and it drafts chase messages and complaints. It looks like a stack of receipts with rubber-stamp statuses on a bright yellow band, with a presenter guide for live demos. Similar to a refund tracker or claims manager.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, direct consumer app; confident about money, never shouty.
+   IDEA: a pile of receipts / IOU slips, each stamped with where it stands.
+   PICTURE: the big "you're owed" figure on a yellow band over a stack of torn-edge receipt cards.
+   COLOUR and TYPE: IOU yellow band, paper white cards, ink black, stamp red for overdue; Archivo + Inter, Plex Mono for references only.
+   LAYOUT: one app column (max 480px); presenter guide docks right on wide screens, bottom sheet on narrow. */
+:root{color-scheme:light dark;--bg:light-dark(#efede6,#111110);--paper:light-dark(#ffffff,#1d1c1a);--ink:light-dark(#141414,#f2f0ea);--mute:light-dark(#5d5a53,#a8a49b);--line:light-dark(#dedad0,#34322e);--yel:#ffd43b;--yelink:#141414;--red:light-dark(#d92d20,#ff6b5e);--blue:light-dark(#1f5fd6,#7aa7ff);--ok:light-dark(#177245,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--yel);color:var(--yelink);padding:14px max(5vw,16px)}
+.topin{max-width:1240px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font:900 26px/1 Archivo,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo svg{width:30px;height:30px}
+.tag{font-size:14px;opacity:.8;flex:1 1 200px}
+.tbtn{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #141414;background:transparent;font-weight:600;color:#141414}
+.tbtn.solid{background:#141414;color:#ffd43b}
+</style>
+<header class="top"><div class="topin">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 3h20v26l-3.3-2.2L19.3 29 16 26.8 12.7 29l-3.4-2.2L6 29z" fill="#fff" stroke="#141414" stroke-width="2" stroke-linejoin="round"/><path d="M11 11h10M11 16h10M11 21h6" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>Owed</div>
+  <div class="tag">Track what companies owe you. Chase it in one tap.</div>
+  <button class="tbtn solid" id="presentBtn">Present demo</button>
+  <button class="tbtn" id="resetBtn">Reset</button>
+</div></header>
+
+<style>
+.shell{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 120px;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;gap:32px;align-items:start}
+.shell.touring{grid-template-columns:minmax(0,480px) minmax(0,380px)}
+@media(max-width:900px){.shell.touring{grid-template-columns:minmax(0,480px);padding-bottom:52vh}}
+.hero{background:var(--yel);color:var(--yelink);border-radius:20px;padding:22px 22px 26px;position:relative;overflow:hidden}
+.hero small{font-weight:600;font-size:15px}
+.big{font:900 clamp(52px,14vw,76px)/1 Archivo,sans-serif;letter-spacing:-.03em;margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.hero p{margin:0;font-size:15px}
+.hero .stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pill{background:rgba(20,20,20,.08);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.hero .stack{position:absolute;right:-18px;top:18px;width:120px;opacity:.9}
+.add{width:100%;min-height:52px;margin:16px 0 8px;border-radius:14px;border:2px dashed var(--ink);background:transparent;font-weight:700;font-size:17px}
+.sec{margin:22px 0 10px;font:700 15px/1 Inter,sans-serif;color:var(--mute);display:flex;justify-content:space-between}
+.rc{--edge:var(--paper);display:block;width:100%;text-align:left;background:var(--paper);border:0;border-radius:12px 12px 0 0;padding:16px 16px 18px;margin-bottom:22px;position:relative;box-shadow:0 1px 0 var(--line),0 8px 18px -12px rgba(0,0,0,.35)}
+.rc::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:linear-gradient(-45deg,transparent 7px,var(--edge) 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,var(--edge) 0) 0 0/14px 10px}
+.rc .co{font-size:13px;color:var(--mute);font-weight:600}
+.rc .row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.rc h3{font-size:18px;margin:2px 0 8px}
+.amt{font:700 20px/1 Archivo,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.due{font-size:14px;color:var(--mute)}
+.due.bad{color:var(--red);font-weight:600}
+.stamp{display:inline-block;border:2px solid currentColor;border-radius:6px;padding:2px 8px;font:700 12px/1.3 Archivo,sans-serif;letter-spacing:.04em;transform:rotate(-4deg);white-space:nowrap}
+.s-OVERDUE{color:var(--red)}.s-CHASING{color:var(--blue)}.s-WAITING{color:var(--mute)}.s-RESOLVED{color:var(--ok)}.s-SOON{color:#b7791f}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+.empty{padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:15px}
+.spot{outline:4px solid var(--blue);outline-offset:4px;border-radius:14px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:transparent}}
+</style>
+
+<style>
+.back{min-height:44px;border:0;background:none;font-weight:600;padding:0;margin-bottom:8px}
+.big2{font:900 44px/1 Archivo,sans-serif;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+dl{margin:14px 0 0;display:grid;grid-template-columns:8.5em 1fr;gap:8px 12px;font-size:15px;border-top:1px dashed var(--line);padding-top:14px}
+dt{color:var(--mute)}dd{margin:0}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 18px}
+.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700;padding:0 14px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.ghost{border-color:var(--line);font-weight:600}
+.btn[disabled]{opacity:.5;cursor:default}
+.panel{background:var(--paper);border-radius:16px;padding:18px;margin-bottom:18px;border:2px solid var(--ink)}
+.panel h3{font-size:20px;margin-bottom:10px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.seg button{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+textarea,input[type=text],input[type=number],input[type=date],select{width:100%;font-size:16px;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg)}
+textarea{min-height:180px;resize:vertical;line-height:1.5}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.esc{background:light-dark(#fff1ef,#2a1715);border:2px solid var(--red);border-radius:16px;padding:16px;margin-bottom:18px}
+.esc p{margin:4px 0 12px;font-size:15px}
+.tl{list-style:none;padding:0;margin:0 0 18px;border-left:2px solid var(--line);padding-left:16px}
+.tl li{margin:0 0 14px;position:relative;font-size:15px}
+.tl li::before{content:"";position:absolute;left:-23px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.tl time{display:block;font-size:13px;color:var(--mute)}
+details{background:var(--paper);border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details pre{white-space:pre-wrap;font-size:14px;margin:10px 0 0}
+.ai{font-size:13px;color:var(--mute);margin-top:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chips button{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);padding:0 12px;font-size:14px;font-weight:600}
+.drop{display:grid;place-items:center;text-align:center;min-height:150px;border:2px dashed var(--line);border-radius:12px;padding:16px;font-size:15px;color:var(--mute)}
+.drop img{max-width:100%;max-height:220px;border-radius:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:420px){.grid2{grid-template-columns:1fr}.acts{grid-template-columns:1fr}}
+.warn{background:light-dark(#fff7d6,#2b2612);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+footer{max-width:480px;margin:28px auto 0;font-size:13px;color:var(--mute);text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw}
+</style>
+
+<style>
+.guide{position:sticky;top:20px;background:#141414;color:#f5f3ec;border-radius:20px;padding:20px;box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
+.guide .n{font:700 14px/1 Inter,sans-serif;color:#ffd43b}
+.guide h2{font-size:26px;margin:8px 0 10px;color:#fff}
+.guide .say{font-size:17px;line-height:1.5;margin:0 0 10px}
+.guide .do{font-size:14px;color:#cfcabd;margin:0 0 14px}
+.gbar{height:4px;background:#333;border-radius:4px;margin:12px 0 14px;overflow:hidden}.gbar i{display:block;height:100%;background:#ffd43b}
+.gnav{display:flex;gap:8px;flex-wrap:wrap}
+.gnav button{min-height:44px;border-radius:10px;border:2px solid #f5f3ec;background:transparent;color:#f5f3ec;font-weight:700;padding:0 14px}
+.gnav .go{background:#ffd43b;border-color:#ffd43b;color:#141414;flex:1}
+.gx{float:right;background:none;border:0;color:#cfcabd;min-height:32px;font-size:14px}
+@media(max-width:900px){.guide{position:fixed;left:8px;right:8px;bottom:8px;top:auto;z-index:20;max-height:46vh;overflow:auto;padding:16px}.guide h2{font-size:21px}.guide .say{font-size:15px}}
+</style>
+
+<main class="shell" id="shell">
+  <section id="view" aria-live="polite"></section>
+  <aside class="guide" id="guide" hidden></aside>
+</main>
+<footer>Owed helps you organise claims and draft messages. It isn't legal or financial advice.<br>The claims shown are sample data for the demo.</footer>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const KEY='owed.v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const TODAY=iso(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const addWD=(s,n)=>{const d=pd(s);while(n>0){d.setDate(d.getDate()+1);const w=d.getDay();if(w&&w<6)n--}return iso(d)};
+const diff=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+const fmtD=s=>s?pd(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
+const gbp=v=>v==null||v===''||isNaN(v)?'—':'£'+Number(v).toLocaleString('en-GB',{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2});
+const uid=()=>Math.random().toString(36).slice(2,9);
+const TYPES={VOUCHER:'Voucher / gift card',REFUND:'Refund',FREE_TRIAL:'Free trial',DELAY_COMPENSATION:'Delay compensation',OTHER:'Other'};
+
+/* ---------- rules engine ---------- */
+function rule(type,trigger,stated){
+  if(stated)return{due:stated,why:'Date taken from the message itself.'};
+  const t=trigger||TODAY;
+  switch(type){
+    case'VOUCHER':return{due:addWD(t,2),why:'Bundle vouchers are usually sent within 2 working days of delivery (weekends skipped).'};
+    case'REFUND':return{due:addD(t,7),why:'No date given, so Owed allows 7 days for a refund.'};
+    case'FREE_TRIAL':return{due:addD(t,7),why:'No end date given, so Owed assumes a 7-day trial.'};
+    case'DELAY_COMPENSATION':return{due:addD(t,28),why:'Delay Repay claims are usually due within 28 days of the journey.'};
+    default:return{due:addD(t,14),why:'No date given, so Owed allows 14 days.'};
+  }
+}
+function st(c){
+  if(c.status==='RESOLVED')return'RESOLVED';
+  if(c.type==='FREE_TRIAL')return diff(c.due,TODAY)<=3?'SOON':'WAITING';
+  if(c.type==='DELAY_COMPENSATION'&&c.status!=='CHASING')return diff(c.due,TODAY)<=5?'SOON':'WAITING';
+  if(c.status==='CHASING')return'CHASING';
+  return TODAY>c.due?'OVERDUE':'WAITING';
+}
+const LBL={OVERDUE:'OVERDUE',CHASING:'CHASING',WAITING:'WAITING',RESOLVED:'RECOVERED',SOON:'ACT SOON'};
+function dueText(c){
+  const s=st(c),d=diff(c.due,TODAY);
+  if(s==='RESOLVED')return['Sorted on '+fmtD(c.resolvedOn||c.due),''];
+  if(c.type==='FREE_TRIAL')return[d<0?'Trial ended '+fmtD(c.due):d===0?'Trial ends today. Cancel or keep?':'Trial ends in '+d+' day'+(d>1?'s':'')+'. Cancel or keep?',d<=3?'bad':''];
+  if(c.type==='DELAY_COMPENSATION')return[d<0?'Claim window closed':'Claim within '+d+' day'+(d===1?'':'s'),d<=5?'bad':''];
+  if(s==='CHASING')return['Chased '+c.events.length+' time'+(c.events.length>1?'s':'')+'. Last on '+fmtD(c.events.at(-1).at),''];
+  if(d<0)return[-d+' day'+(d===-1?'':'s')+' overdue','bad'];
+  if(d===0)return['Due today',''];
+  return['Due in '+d+' day'+(d>1?'s':''),''];
+}
+
+/* ---------- sample data ---------- */
+function seed(){
+  const eeT=addD(TODAY,-10),avT=addD(TODAY,-6),amT=addD(TODAY,-20),spT=addD(TODAY,-27);
+  return[
+    {id:'ee',company:'EE',title:'£100 EE GameCard (PS5 bundle)',type:'VOUCHER',value:100,ref:'EE7731905',trigger:eeT,...(r=>({due:r.due,why:r.why}))(rule('VOUCHER',eeT)),status:'WAITING',events:[],
+     source:`From: EE\nSubject: Your EE order has been delivered\n\nYour PlayStation 5 Slim Digital with £100 EE GameCard bundle was delivered on ${fmtD(eeT)}.\nOrder number: EE7731905\n\nYour £100 EE GameCard will be sent by text within 2 working days of delivery.`},
+    {id:'av',company:'Avanti West Coast',title:'Delay Repay: train 34 min late',type:'DELAY_COMPENSATION',value:12.4,ref:'TKT-55K2Q9',trigger:avT,...(r=>({due:r.due,why:r.why}))(rule('DELAY_COMPENSATION',avT)),status:'WAITING',events:[],
+     source:`Your 18:43 London Euston to Manchester Piccadilly on ${fmtD(avT)} arrived 34 minutes late. You may be entitled to Delay Repay.`},
+    {id:'sp',company:'Spotify',title:'Premium free trial',type:'FREE_TRIAL',value:11.99,ref:null,trigger:spT,due:addD(TODAY,3),why:'Date taken from the message itself.',status:'WAITING',events:[],
+     source:`Your free month of Premium ends on ${fmtD(addD(TODAY,3))}. After that you'll pay £11.99/month.`},
+    {id:'am',company:'Amazon',title:'Refund for returned headphones',type:'REFUND',value:34.99,ref:'204-8813302-114',trigger:amT,due:addD(amT,7),why:'No date given, so Owed allows 7 days for a refund.',status:'RESOLVED',resolvedOn:addD(amT,5),
+     events:[{at:addD(amT,6),channel:'LIVE_CHAT',message:'Asked where my refund was. Agent processed it the same day.',reference:'CS-99120'}],
+     source:'We have received your return. Your refund of £34.99 will be processed shortly.'}
+  ];
+}
+const SAMPLES={
+  asos:{label:'ASOS refund email',text:()=>`From: ASOS\nSubject: We've got your return\n\nHi Amey,\nWe received your return on ${fmtD(addD(TODAY,-1))} for order 1189234471.\nRefund amount: £42.50\nWe'll refund you within 14 days of receiving your return.`},
+  disney:{label:'Disney+ trial email',text:()=>`Subject: Your free trial is nearly over\n\nYour Disney+ free trial ends on ${fmtD(addD(TODAY,5))}. After that, your membership will automatically continue at £9.99 per month unless you cancel.`},
+  currys:{label:'Currys bundle gift card',text:()=>`From: Currys\nSubject: Your order is complete\n\nThanks for buying the Samsung Galaxy Tab S10 (order CUR-88412077), delivered ${fmtD(addD(TODAY,-3))}.\nYour free £50 Currys gift card will be emailed to you within 30 days.`}
+};
+
+/* ---------- state ---------- */
+let claims;
+try{claims=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(claims))claims=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(claims))}catch(e){}};
+const S={view:'home',sel:null,add:{mode:'text',text:'',img:null,imgUrl:'',ext:null,busy:false,by:''},chase:{open:false,channel:'EMAIL',draft:'',busy:false,ref:'',by:''},name:'Amey',edit:false,tour:{on:false,step:0}};
+let sample=null;
+try{window.claude&&claude.use('sample').then(s=>{sample=s;render()}).catch(()=>{})}catch(e){}
+
+/* ---------- views ---------- */
+const stackSvg=`<svg class="stack" viewBox="0 0 120 140" aria-hidden="true"><g stroke="#141414" stroke-width="2" stroke-linejoin="round"><path d="M30 10h70v110l-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#fff" transform="rotate(10 65 65)"/><path d="M20 20h70v110l-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4z" fill="#fff"/></g><path d="M32 44h46M32 58h46M32 72h30" stroke="#141414" stroke-width="3" stroke-linecap="round"/><g transform="rotate(-12 58 100)"><rect x="34" y="88" width="50" height="22" rx="4" fill="none" stroke="#d92d20" stroke-width="3"/><text x="59" y="104" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="900" font-size="12" fill="#d92d20">OWED</text></g></svg>`;
+function card(c){
+  const s=st(c),[t,cl]=dueText(c);
+  return`<button class="rc" id="card-${esc(c.id)}" data-open="${esc(c.id)}"><div class="row"><span class="co">${esc(c.company)}</span><span class="stamp s-${s}">${LBL[s]}</span></div>
+  <div class="row"><h3>${esc(c.title)}</h3><span class="amt">${gbp(c.value)}</span></div><div class="due ${cl}">${esc(t)}</div></button>`;
+}
+function home(){
+  const open=claims.filter(c=>st(c)!=='RESOLVED'&&c.type!=='FREE_TRIAL');
+  const owed=open.reduce((a,c)=>a+(+c.value||0),0);
+  const rec=claims.filter(c=>c.status==='RESOLVED').reduce((a,c)=>a+(+c.value||0),0);
+  const over=claims.filter(c=>st(c)==='OVERDUE').length;
+  const trials=claims.filter(c=>c.type==='FREE_TRIAL'&&st(c)==='SOON').length;
+  const grp=(title,list,id)=>`<div class="sec" id="${id}"><span>${title}</span><span>${list.length}</span></div>`+(list.length?list.map(card).join(''):`<div class="empty">Nothing here.</div>`);
+  const by=k=>claims.filter(c=>st(c)===k);
+  return`<div class="hero" id="hero">${stackSvg}<small>You're owed</small><div class="big" id="owedFig" data-v="${owed}">${gbp(owed)}</div>
+  <p>across ${open.length} open claim${open.length===1?'':'s'}</p><div class="stats">${over?`<span class="pill">${over} overdue</span>`:''}${trials?`<span class="pill">${trials} trial ending soon</span>`:''}<span class="pill">${gbp(rec)} recovered</span></div></div>
+  <button class="add" id="addBtn">+ Add a claim</button>
+  ${grp('Needs chasing',by('OVERDUE'),'g-over')}${by('SOON').length?grp('Act soon',by('SOON'),'g-soon'):''}${grp('Being chased',by('CHASING'),'g-chase')}${grp('Waiting',by('WAITING'),'g-wait')}${grp('Recovered',by('RESOLVED'),'g-done')}`;
+}
+function detail(){
+  const c=claims.find(x=>x.id===S.sel);if(!c){S.view='home';return home()}
+  const s=st(c),[t,cl]=dueText(c),ch=S.chase;
+  if(S.edit)return`<button class="back" data-go="home">← All claims</button>${form(c,'saveEdit','Save changes')}`;
+  const chans=[['EMAIL','Email'],['LIVE_CHAT','Live chat'],['PHONE','Phone call']];
+  return`<button class="back" data-go="home">← All claims</button>
+  <div class="rc" id="receipt" style="cursor:default"><div class="row"><span class="co">${esc(c.company)}</span><span class="stamp s-${s}">${LBL[s]}</span></div>
+  <h3 style="font-size:22px;margin-top:6px">${esc(c.title)}</h3><div class="big2">${gbp(c.value)}</div><div class="due ${cl}">${esc(t)}</div>
+  <dl><dt>Type</dt><dd>${TYPES[c.type]}</dd><dt>Reference</dt><dd class="mono">${esc(c.ref||'—')}</dd><dt>Clock started</dt><dd>${fmtD(c.trigger)}</dd><dt>${c.type==='FREE_TRIAL'?'Trial ends':c.type==='DELAY_COMPENSATION'?'Claim by':'Due by'}</dt><dd>${fmtD(c.due)}</dd><dt>Why this date</dt><dd>${esc(c.why)}</dd></dl></div>
+  ${s==='RESOLVED'?'':`<div class="acts"><button class="btn pri" id="chaseBtn">${ch.open?'Close chase':'Chase it'}</button><button class="btn" id="resolveBtn">Got it, mark recovered</button><button class="btn ghost" id="editBtn">Edit</button><button class="btn ghost" id="delBtn">Delete</button></div>`}
+  ${ch.open?`<div class="panel" id="chasePanel"><h3>${ch.channel==='COMPLAINT'?'Formal complaint':'Chase '+esc(c.company)}</h3>
+   ${ch.channel==='COMPLAINT'?'':`<div class="seg" role="group" aria-label="Channel">${chans.map(([k,l])=>`<button data-ch="${k}" aria-pressed="${ch.channel===k}">${l}</button>`).join('')}</div>`}
+   <label for="signAs">Sign as</label><input type="text" id="signAs" value="${esc(S.name)}">
+   <div style="margin-top:12px"><button class="btn pri" id="writeBtn" style="width:100%" ${ch.busy?'disabled':''}>${ch.busy?'Writing…':ch.draft?'Write it again':ch.channel==='PHONE'?'Write my talking points':'Write it for me'}</button></div>
+   ${ch.draft||ch.busy?`<label for="draft">${ch.channel==='PHONE'?'Talking points':'Your message'} (edit freely)</label><textarea id="draft">${esc(ch.draft)}</textarea>
+   <div class="ai">${esc(ch.by)}</div>
+   <div class="acts" style="margin-top:10px"><button class="btn" id="copyBtn">Copy</button><button class="btn pri" id="logBtn">Log as sent</button></div>
+   <label for="refIn">Reference they gave you (optional)</label><input type="text" id="refIn" value="${esc(ch.ref)}" placeholder="e.g. CS-12345">`:''}</div>`:''}
+  ${s!=='RESOLVED'&&c.events.length>=2&&!(ch.open&&ch.channel==='COMPLAINT')?`<div class="esc" id="escBox"><h3 style="font-size:19px">Still nothing? Escalate.</h3><p>You've chased ${c.events.length} times. Owed can draft a formal complaint asking for a final response. If that fails, you may be able to go to an ombudsman or ask your bank about a chargeback.</p><button class="btn pri" id="escBtn">Draft formal complaint</button></div>`:''}
+  <div class="sec"><span>Paper trail</span><span>${c.events.length+1}</span></div>
+  <ul class="tl">${c.events.slice().reverse().map(e=>`<li><time>${fmtD(e.at)}</time>${esc({EMAIL:'Emailed',LIVE_CHAT:'Live chat',PHONE:'Phoned',COMPLAINT:'Formal complaint sent'}[e.channel]||'Chased')}${e.reference?` · ref <span class="mono">${esc(e.reference)}</span>`:''}<div class="note">${esc(String(e.message).slice(0,140))}${String(e.message).length>140?'…':''}</div></li>`).join('')}<li><time>${fmtD(c.trigger)}</time>Promise saved from the original message</li></ul>
+  <details><summary>Original message (your proof)</summary><pre>${esc(c.source)}</pre></details>`;
+}
+function form(x,btnId,btnLabel){
+  return`<div class="panel" id="confirmForm"><h3>${btnId==='saveNew'?'Check what Owed found':'Edit claim'}</h3>
+  ${btnId==='saveNew'?'<p class="note" style="margin-bottom:6px">AI read this for you. Check it before you save.</p>':''}
+  <div class="grid2"><div><label for="f-company">Company</label><input type="text" id="f-company" value="${esc(x.company)}"></div>
+  <div><label for="f-value">Value (£)</label><input type="number" step="0.01" id="f-value" value="${esc(x.value??'')}"></div></div>
+  <label for="f-title">What you're owed</label><input type="text" id="f-title" value="${esc(x.title)}">
+  <div class="grid2"><div><label for="f-type">Type</label><select id="f-type">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}" ${x.type===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div><label for="f-ref">Reference</label><input type="text" id="f-ref" value="${esc(x.ref||'')}"></div></div>
+  <div class="grid2"><div><label for="f-trigger">Clock started</label><input type="date" id="f-trigger" value="${esc(x.trigger||TODAY)}"></div>
+  <div><label for="f-due">Due by</label><input type="date" id="f-due" value="${esc(x.due||'')}"></div></div>
+  <p class="note" id="whyNote">${esc(x.why||'')}</p>
+  <button class="btn pri" id="${btnId}" style="width:100%;margin-top:14px">${btnLabel}</button></div>`;
+}
+function addView(){
+  const a=S.add;
+  return`<button class="back" data-go="home">← All claims</button><h2 style="font-size:32px;margin:4px 0 6px">Add a claim</h2>
+  <p class="note" style="font-size:15px;margin-bottom:10px">Paste an order email or text, or upload a screenshot. Owed works out who owes you what, and by when.</p>
+  <div class="seg" role="group" aria-label="Input"><button data-mode="text" aria-pressed="${a.mode==='text'}">Paste text</button><button data-mode="img" aria-pressed="${a.mode==='img'}">Screenshot</button></div>
+  ${a.mode==='text'?`<div class="chips"><span class="note" style="align-self:center">Try:</span>${Object.entries(SAMPLES).map(([k,s])=>`<button data-sample="${k}">${s.label}</button>`).join('')}</div>
+   <textarea id="src" placeholder="Paste an email, text or receipt here">${esc(a.text)}</textarea>`
+  :`<label class="drop" for="file">${a.imgUrl?`<img src="${a.imgUrl}" alt="Your screenshot">`:'Tap to choose a screenshot<br>(PNG or JPG)'}</label><input type="file" id="file" accept="image/png,image/jpeg,image/webp" style="position:absolute;opacity:0;width:1px;height:1px">
+   ${sample?'':`<div class="warn">Reading screenshots needs AI, which isn't available in this view. Paste text instead.</div>`}`}
+  <button class="btn pri" id="extractBtn" style="width:100%;margin-top:12px" ${a.busy?'disabled':''}>${a.busy?'Reading…':'Read it'}</button>
+  ${a.ext?`<div style="margin-top:18px">${form(a.ext,'saveNew','Looks right, track it')}<p class="ai">${esc(a.by)}</p></div>`:''}`;
+}
+function render(){
+  const v=$('#view');
+  v.innerHTML=S.view==='detail'?detail():S.view==='add'?addView():home();
+  if(S.tour.on)spot();
+}
+
+/* ---------- AI + fallbacks ---------- */
+const COS=['EE','Amazon','ASOS','Currys','Argos','Spotify','Netflix','Disney+','Apple','Avanti West Coast','LNER','Trainline','Deliveroo','Uber Eats','John Lewis','Vodafone','O2','Three','Sky','Virgin Media','PlayStation','Xbox','eBay','Vinted','Boots','Nike'];
+const toIso=s=>{const d=new Date(s);return isNaN(d)?null:iso(d)};
+function localRead(t){
+  const co=COS.find(c=>new RegExp('\\b'+c.replace('+','\\+')+'(?!\\w)','i').test(t))||(t.match(/From:\s*([^\n<]+)/i)||[])[1]?.trim()||'Unknown company';
+  const money=[...t.matchAll(/£\s?(\d+(?:\.\d{2})?)/g)].map(m=>+m[1]);
+  const low=t.toLowerCase();
+  const type=/trial/.test(low)?'FREE_TRIAL':/delay|late/.test(low)?'DELAY_COMPENSATION':/refund|return/.test(low)?'REFUND':/gift ?card|gamecard|voucher|credit/.test(low)?'VOUCHER':'OTHER';
+  const ref=(t.match(/(?:order|ref(?:erence)?|ticket)(?:\s*(?:no\.?|number|#))?[:\s]+([A-Z0-9][A-Z0-9-]{4,})/i)||[])[1]||null;
+  const dates=[...t.matchAll(/(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})/g)].map(m=>toIso(m[1])).filter(Boolean);
+  let trigger=dates[0]||TODAY,stated=null;
+  if(type==='FREE_TRIAL'){stated=dates[0]||null;trigger=TODAY}
+  const within=low.match(/within\s+(\d+)\s+(working\s+)?days?/);
+  if(within&&type!=='FREE_TRIAL')stated=within[2]?addWD(trigger,+within[1]):addD(trigger,+within[1]);
+  const item=type==='VOUCHER'?(t.match(/£\d+[^\n.]*?(?:gift ?card|GameCard|voucher)/i)||[])[0]:null;
+  const title=item?item.replace(/^your\s+/i,'').replace(/^free\s+/i,'').trim():type==='REFUND'?'Refund'+(ref?' for order '+ref:''):type==='FREE_TRIAL'?co+' free trial':type==='DELAY_COMPENSATION'?'Delay compensation':'Money owed';
+  const r=rule(type,trigger,stated);
+  return{company:co,title,type,value:money[0]??null,ref,trigger,due:r.due,why:stated?(within?`The message says "within ${within[1]}${within[2]?' working':''} days".`:'Date taken from the message itself.'):r.why};
+}
+async function extract(){
+  const a=S.add;if(a.mode==='text'){a.text=$('#src').value;if(!a.text.trim())return toast('Paste something first, or tap a sample.')}
+  else if(!a.img)return toast('Choose a screenshot first.');
+  a.busy=true;a.ext=null;render();
+  try{
+    if(!sample)throw new Error('no-ai');
+    const p=`Today is ${TODAY} (UK). You read UK consumer emails, texts and screenshots and find something a company owes the user (a voucher or gift card, a refund, compensation) or a free trial that will start charging.
+Return JSON only, with these keys:
+company (string), title (short, like "£100 EE GameCard (PS5 bundle)"), type (one of VOUCHER, REFUND, FREE_TRIAL, DELAY_COMPENSATION, OTHER), value (number in GBP, or null), orderReference (string or null), triggerDate (YYYY-MM-DD: the delivery, return, journey or trial-start date; today if unknown), dueDate (YYYY-MM-DD only if the message states a date or a period you can count from; for a free trial, the date it ends; otherwise null), dueDateReasoning (one short plain sentence).
+${a.mode==='text'?'Message:\n"""\n'+a.text+'\n"""':'The message is in the attached screenshot.'}`;
+    const o={modelTier:'quick'};if(a.mode==='img')o.images=[a.img];
+    const v=await sample.json(p,o);
+    const type=TYPES[v.type]?v.type:'OTHER',trigger=/^\d{4}-\d\d-\d\d$/.test(v.triggerDate||'')?v.triggerDate:TODAY,stated=/^\d{4}-\d\d-\d\d$/.test(v.dueDate||'')?v.dueDate:null,r=rule(type,trigger,stated);
+    a.ext={company:String(v.company||'Unknown company'),title:String(v.title||'Money owed'),type,value:typeof v.value==='number'?v.value:null,ref:v.orderReference?String(v.orderReference):null,trigger,due:r.due,why:stated&&v.dueDateReasoning?String(v.dueDateReasoning):r.why};
+    a.by='Read by Claude.';
+  }catch(e){
+    if(a.mode==='img'){a.busy=false;render();return toast(e.code==='not_granted'?'AI access was declined.':'Couldn\'t read that screenshot. Try pasting the text.')}
+    a.ext=localRead(a.text);a.by='Read on this device (AI not available here), so double-check the details.';
+  }
+  a.busy=false;render();$('#confirmForm')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function readForm(){
+  const g=id=>$('#f-'+id).value.trim();
+  const type=g('type'),trigger=g('trigger')||TODAY,due=g('due');
+  const r=rule(type,trigger,due||null);
+  const v=parseFloat(g('value'));
+  return{company:g('company')||'Unknown company',title:g('title')||'Money owed',type,value:isNaN(v)?null:v,ref:g('ref')||null,trigger,due:r.due,why:due?($('#whyNote').textContent||r.why):r.why};
+}
+function template(c,ch,name){
+  const v=c.value!=null?gbp(c.value)+' ':'',ref=c.ref?` (reference ${c.ref})`:'',late=Math.max(0,diff(TODAY,c.due));
+  if(ch==='PHONE')return`• Say you're calling about ${c.title}${ref}.\n• It was due by ${fmtD(c.due)} and is now ${late} day${late===1?'':'s'} late.\n• Explain you've kept the original message as proof.\n• Ask them to send it today, or raise a request and tell you exactly when it will arrive.\n• If they can't, ask to make a formal complaint.\n• Before you hang up, ask for a reference number.`;
+  if(ch==='LIVE_CHAT')return`Hi, I'm chasing ${c.title}${ref}. It was due by ${fmtD(c.due)} and hasn't arrived. Please can you send it today or tell me exactly when it will come? Can I also have a reference number for this chat? Thanks, ${name}`;
+  if(ch==='COMPLAINT')return`Subject: Formal complaint: ${c.title}${ref}\n\nDear ${c.company} Complaints Team,\n\nI am making a formal complaint. I was promised ${c.title}${ref}, which was due by ${fmtD(c.due)}. It has not arrived, and I have contacted you ${c.events.length} times without it being resolved.\n\nPlease provide what I am owed within 14 days, or send me your final response in writing. If this is not resolved, I intend to take my complaint to the relevant ombudsman or dispute resolution scheme.\n\nYours sincerely,\n${name}`;
+  return`Subject: Missing ${c.title}${ref}\n\nHi ${c.company} team,\n\nI'm writing about my ${v?v:''}${c.title.replace(/^£[\d.,]+\s*/,'')}${ref}. It was due by ${fmtD(c.due)}, but I still haven't received it.\n\nPlease send it today, or reply with the exact date it will arrive and a reference number for this request.\n\nThanks,\n${name}`;
+}
+async function write(){
+  const c=claims.find(x=>x.id===S.sel),ch=S.chase;S.name=$('#signAs').value.trim()||S.name;
+  ch.busy=true;ch.draft='';render();
+  try{
+    if(!sample)throw new Error('no-ai');
+    const how={EMAIL:'an email with a Subject line',LIVE_CHAT:'a short live-chat message (under 70 words, no subject)',PHONE:'5 or 6 short bullet-point talking points for a phone call, the last one being to ask for a reference number',COMPLAINT:'a formal complaint email with a Subject line, asking for a final response within 14 days and saying they will go to the relevant ombudsman if it is not resolved'}[ch.channel];
+    const p=`Write ${how} for a UK consumer chasing a company. Polite, firm, specific, plain English. No placeholders or square brackets. Output only the message.
+Company: ${c.company}
+What was promised: ${c.title}${c.value!=null?' (worth '+gbp(c.value)+')':''}
+Reference: ${c.ref||'none'}
+Clock started: ${fmtD(c.trigger)}; due by: ${fmtD(c.due)}; today: ${fmtD(TODAY)}
+Times already chased: ${c.events.length}
+Original message: """${c.source.slice(0,1500)}"""
+Sign off as: ${S.name}`;
+    const res=await sample(p,{modelTier:'quick',onText:({text})=>{ch.draft=text;const d=$('#draft');if(d)d.value=text;else render()}});
+    ch.draft=res.text.trim();ch.by='Written by Claude. Edit anything before you send.';
+  }catch(e){ch.draft=template(c,ch.channel,S.name);ch.by='Written from a template (AI not available here).'}
+  ch.busy=false;render();
+}
+
+/* ---------- actions ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function go(v,id){S.view=v;if(id)S.sel=id;S.edit=false;S.chase={open:false,channel:'EMAIL',draft:'',busy:false,ref:'',by:''};render();scrollTo({top:0,behavior:'smooth'})}
+function countTo(from,to){const el=$('#owedFig');if(!el)return;const t0=performance.now(),D=900;const f=n=>{const k=Math.min(1,(n-t0)/D),e=1-(1-k)**3;el.textContent=gbp(Math.round((from+(to-from)*e)*100)/100);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button,[data-open]');if(!b)return;
+  const id=b.id,d=b.dataset;
+  if(d.open)return go('detail',d.open);
+  if(d.go)return go(d.go);
+  if(d.mode){S.add.mode=d.mode;S.add.ext=null;return render()}
+  if(d.sample){S.add.text=SAMPLES[d.sample].text();S.add.ext=null;return render()}
+  if(d.ch){S.chase.channel=d.ch;S.chase.draft='';return render()}
+  if(id==='addBtn'){S.add={mode:'text',text:'',img:null,imgUrl:'',ext:null,busy:false,by:''};return go('add')}
+  if(id==='extractBtn')return extract();
+  if(id==='saveNew'){const c={id:uid(),...readForm(),status:'WAITING',events:[],source:S.add.mode==='text'?S.add.text:'(Saved from a screenshot)'};claims.unshift(c);save();toast('Tracking it. Owed will flag it if it goes overdue.');return go('detail',c.id)}
+  if(id==='editBtn'){S.edit=true;return render()}
+  if(id==='saveEdit'){const c=claims.find(x=>x.id===S.sel);Object.assign(c,readForm());save();toast('Saved.');return go('detail',c.id)}
+  if(id==='delBtn'){const c=claims.find(x=>x.id===S.sel);if(b.dataset.sure){claims=claims.filter(x=>x!==c);save();toast('Deleted.');return go('home')}b.dataset.sure=1;b.textContent='Tap again to delete';return}
+  if(id==='chaseBtn'){S.chase.open=!S.chase.open;S.chase.channel='EMAIL';S.chase.draft='';render();return $('#chasePanel')?.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(id==='escBtn'){S.chase={open:true,channel:'COMPLAINT',draft:'',busy:false,ref:'',by:''};render();$('#chasePanel')?.scrollIntoView({behavior:'smooth',block:'start'});return write()}
+  if(id==='writeBtn')return write();
+  if(id==='copyBtn'){const t=$('#draft').value;try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into your email or chat.')}catch(e){$('#draft').select();toast('Selected. Copy it with your keyboard.')}return}
+  if(id==='logBtn'){const c=claims.find(x=>x.id===S.sel);c.events.push({at:TODAY,channel:S.chase.channel,message:$('#draft').value,reference:$('#refIn').value.trim()||null});if(c.type!=='FREE_TRIAL')c.status='CHASING';save();toast('Logged. It\'s in your paper trail.');S.chase={open:false,channel:'EMAIL',draft:'',busy:false,ref:'',by:''};return render()}
+  if(id==='resolveBtn'){const c=claims.find(x=>x.id===S.sel);const before=claims.filter(x=>st(x)!=='RESOLVED'&&x.type!=='FREE_TRIAL').reduce((a,x)=>a+(+x.value||0),0);c.status='RESOLVED';c.resolvedOn=TODAY;save();go('home');const after=before-(c.type==='FREE_TRIAL'?0:(+c.value||0));countTo(before,after);return toast(c.type==='FREE_TRIAL'?'Sorted.':gbp(c.value)+' recovered.')}
+  if(id==='resetBtn'){claims=seed();save();S.tour.step=0;go('home');return toast('Demo reset.')}
+  if(id==='presentBtn'){S.tour.on=!S.tour.on;S.tour.step=0;tour();return}
+  if(id==='gNext'){S.tour.step=Math.min(STEPS.length-1,S.tour.step+1);return tour()}
+  if(id==='gBack'){S.tour.step=Math.max(0,S.tour.step-1);return tour()}
+  if(id==='gDo'){STEPS[S.tour.step].act?.();return spot()}
+  if(id==='gX'){S.tour.on=false;return tour()}
+});
+document.addEventListener('change',ev=>{
+  if(ev.target.id==='file'){const f=ev.target.files[0];if(!f)return;if(f.size>5e6)return toast('That image is over 5MB.');S.add.img=f;S.add.imgUrl=URL.createObjectURL(f);S.add.ext=null;render()}
+  if(ev.target.id==='f-due'||ev.target.id==='f-type'||ev.target.id==='f-trigger'){const n=$('#whyNote');if(n){const due=$('#f-due').value;n.textContent=due&&ev.target.id==='f-due'?'You set this date.':rule($('#f-type').value,$('#f-trigger').value||TODAY,null).why;if(ev.target.id!=='f-due')$('#f-due').value=rule($('#f-type').value,$('#f-trigger').value||TODAY,null).due}}
+});
+document.addEventListener('input',ev=>{if(ev.target.id==='draft')S.chase.draft=ev.target.value;if(ev.target.id==='src')S.add.text=ev.target.value;if(ev.target.id==='refIn')S.chase.ref=ev.target.value});
+
+/* ---------- presenter guide ---------- */
+const STEPS=[
+ {t:'The problem',say:'Companies promise us things like vouchers, refunds and compensation, and then quietly don\'t deliver. My PS5 bundle came with a £100 EE GameCard. It never arrived. Most people forget, and the money is just lost.',doo:'Point at the big number.',sel:'#hero',act:()=>go('home')},
+ {t:'Everything you\'re owed, in one place',say:'Owed keeps every promise in one place. I\'m owed this much right now, and it has already spotted that the EE GameCard is overdue. It also warns me before a free trial starts charging.',doo:'Point at the overdue EE receipt.',sel:'#card-ee',act:()=>go('home')},
+ {t:'It knows the rules',say:'EE promised the GameCard within 2 working days of delivery. Owed works that out, skipping weekends, so it knows exactly how late it is. And it keeps the original email as proof.',doo:'Open the EE claim. Show "Why this date" and the original message.',sel:'#receipt',act:()=>go('detail','ee')},
+ {t:'Chase it in one tap',say:'I tap Chase and pick email, and AI writes a polite, firm message with my order number, what was promised and when. If I\'d rather phone, it gives me talking points instead.',doo:'Tap "Write it for me". Then try "Phone call".',sel:'#chasePanel',act:()=>{go('detail','ee');S.chase.open=true;render()}},
+ {t:'A paper trail, then escalation',say:'I copy it, send it and log it. Now it\'s marked "Chasing", and every contact goes in the paper trail. If they keep ignoring me, Owed drafts a formal complaint and points me to the ombudsman.',doo:'Tap "Log as sent". Log one more chase to show the escalate box.',sel:'#chasePanel',act:()=>{go('detail','ee');S.chase.open=true;render()}},
+ {t:'Adding a claim takes seconds',say:'To add something, I paste an email or upload a screenshot. AI pulls out the company, the amount, the order number and the deadline, and I confirm before it\'s saved.',doo:'Tap "ASOS refund email", then "Read it", then "Looks right, track it".',sel:'#extractBtn',act:()=>{S.add={mode:'text',text:SAMPLES.asos.text(),img:null,imgUrl:'',ext:null,busy:false,by:''};go('add')}},
+ {t:'Money back',say:'When it turns up, I mark it recovered, and the total goes down while "recovered" goes up. That\'s the feeling we\'re selling.',doo:'Open a claim, tap "Got it, mark recovered", and watch the number fall.',sel:'#hero',act:()=>go('home')},
+ {t:'What\'s next',say:'Next: automatic inbox scanning, WhatsApp, and a small fee on money we help recover. Everyone in this room is probably owed something right now. Owed gets it back.',doo:'Take questions. Tap Reset before the next demo.',sel:'#hero',act:()=>go('home')}
+];
+function spot(){document.querySelectorAll('.spot').forEach(e=>e.classList.remove('spot'));if(!S.tour.on)return;const e=$(STEPS[S.tour.step].sel);if(e){e.classList.add('spot');if(innerWidth>900)e.scrollIntoView({behavior:'smooth',block:'center'})}}
+function tour(){
+  const g=$('#guide');$('#shell').classList.toggle('touring',S.tour.on);$('#presentBtn').textContent=S.tour.on?'Stop presenting':'Present demo';
+  if(!S.tour.on){g.hidden=true;return spot()}
+  const s=STEPS[S.tour.step],n=S.tour.step;
+  g.hidden=false;
+  g.innerHTML=`<button class="gx" id="gX">Close</button><div class="n">Step ${n+1} of ${STEPS.length}</div><div class="gbar"><i style="width:${(n+1)/STEPS.length*100}%"></i></div>
+  <h2>${esc(s.t)}</h2><p class="say">“${esc(s.say)}”</p><p class="do">Do: ${esc(s.doo)}</p>
+  <div class="gnav"><button id="gBack" ${n?'':'disabled'}>Back</button><button class="go" id="gDo">Set up this step</button><button id="gNext" ${n<STEPS.length-1?'':'disabled'}>Next</button></div>`;
+  s.act?.();spot();
+}
+document.addEventListener('keydown',e=>{if(!S.tour.on||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight'){S.tour.step=Math.min(STEPS.length-1,S.tour.step+1);tour()}if(e.key==='ArrowLeft'){S.tour.step=Math.max(0,S.tour.step-1);tour()}});
+
+render();
+}
+</script>
+</body>
+</html>

@@ -2,9 +2,19 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Owed</title>
 <meta name="claude:search" content="Owed is a consumer app demo that tracks vouchers, refunds, compensation and free trials that companies owe you. You paste an email or upload a screenshot, AI reads the claim, the app works out when it is overdue, and it drafts chase messages and complaints. It looks like a stack of receipts with rubber-stamp statuses on a bright yellow band, with a presenter guide for live demos. Similar to a refund tracker or claims manager.">
+<meta name="description" content="Track what companies owe you. Chase it in one tap.">
+<meta name="theme-color" content="#ffd43b">
+<!-- iOS: install to Home Screen as a standalone app -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Owed">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +38,7 @@ button{cursor:pointer}
 <body>
 
 <style>
-.top{background:var(--yel);color:var(--yelink);padding:14px max(5vw,16px)}
+.top{background:var(--yel);color:var(--yelink);padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 14px}
 .topin{max-width:1240px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{font:900 26px/1 Archivo,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
 .logo svg{width:30px;height:30px}
@@ -44,9 +54,9 @@ button{cursor:pointer}
 </div></header>
 
 <style>
-.shell{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 120px;display:grid;grid-template-columns:minmax(0,480px);justify-content:center;gap:32px;align-items:start}
+.shell{max-width:1240px;margin:auto;padding:24px max(5vw,16px) calc(120px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,480px);justify-content:center;gap:32px;align-items:start}
 .shell.touring{grid-template-columns:minmax(0,480px) minmax(0,380px)}
-@media(max-width:900px){.shell.touring{grid-template-columns:minmax(0,480px);padding-bottom:52vh}}
+@media(max-width:900px){.shell.touring{grid-template-columns:minmax(0,480px);padding-bottom:calc(52vh + env(safe-area-inset-bottom))}}
 .hero{background:var(--yel);color:var(--yelink);border-radius:20px;padding:22px 22px 26px;position:relative;overflow:hidden}
 .hero small{font-weight:600;font-size:15px}
 .big{font:900 clamp(52px,14vw,76px)/1 Archivo,sans-serif;letter-spacing:-.03em;margin:6px 0 8px;font-variant-numeric:tabular-nums}
@@ -107,8 +117,8 @@ details pre{white-space:pre-wrap;font-size:14px;margin:10px 0 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}.acts{grid-template-columns:1fr}}
 .warn{background:light-dark(#fff7d6,#2b2612);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
-footer{max-width:480px;margin:28px auto 0;font-size:13px;color:var(--mute);text-align:center}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw}
+footer{max-width:480px;margin:28px auto 0;font-size:13px;color:var(--mute);text-align:center;padding-bottom:env(safe-area-inset-bottom)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw}
 </style>
 
 <style>
@@ -122,7 +132,7 @@ footer{max-width:480px;margin:28px auto 0;font-size:13px;color:var(--mute);text-
 .gnav button{min-height:44px;border-radius:10px;border:2px solid #f5f3ec;background:transparent;color:#f5f3ec;font-weight:700;padding:0 14px}
 .gnav .go{background:#ffd43b;border-color:#ffd43b;color:#141414;flex:1}
 .gx{float:right;background:none;border:0;color:#cfcabd;min-height:32px;font-size:14px}
-@media(max-width:900px){.guide{position:fixed;left:8px;right:8px;bottom:8px;top:auto;z-index:20;max-height:46vh;overflow:auto;padding:16px}.guide h2{font-size:21px}.guide .say{font-size:15px}}
+@media(max-width:900px){.guide{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));top:auto;z-index:20;max-height:46vh;overflow:auto;padding:16px}.guide h2{font-size:21px}.guide .say{font-size:15px}}
 </style>
 
 <main class="shell" id="shell">
@@ -420,6 +430,15 @@ function tour(){
 document.addEventListener('keydown',e=>{if(!S.tour.on||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight'){S.tour.step=Math.min(STEPS.length-1,S.tour.step+1);tour()}if(e.key==='ArrowLeft'){S.tour.step=Math.max(0,S.tour.step-1);tour()}});
 
 render();
+
+// Register the service worker so the installed (Home Screen) app works offline.
+// Guarded: this is a no-op when hosted inside the Claude artifact runtime (different origin/scope)
+// or any environment without SW support — it never blocks rendering.
+if('serviceWorker'in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
 }
 </script>
 </body>
